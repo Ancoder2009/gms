@@ -84,6 +84,5 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	print("Peer with an ID of %d has left." % id)
 	var peer: Label = peers.get_node_or_null(str(id))
-	print(peer)
 	if peer != null:
 		peer.queue_free()
