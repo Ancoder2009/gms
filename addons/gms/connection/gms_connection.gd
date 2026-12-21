@@ -3,6 +3,9 @@ class_name GMSConnection
 
 ## A Node to handle [class SceneMultiplayer]'s connecting to reduce boilerplate.
 
+## Singleton to ensure only one instance of this class is managing the [class SceneMultiplayer] at a time.
+static var instance: GMSConnection
+
 ## This signal is emitted when the connection is stopped, whether on purpose or network error.
 signal stopped
 ## This signal is emitted when a server is created. This is to supplement [class MultiplayerAPI]'s lack of signal for this. For clients, see [class MultiplayerAPI]'s signals.
@@ -92,6 +95,18 @@ func _push_debug_warning() -> void:
 func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_client_connection_failed)
 	multiplayer.server_disconnected.connect(_on_client_disconnected_from_server)
+
+func _enter_tree() -> void:
+	if instance != null:
+		push_warning("Only one instance of GMSConnection is allowed in the scene tree at a time!")
+		queue_free()
+		return
+
+	instance = self
+
+func _exit_tree() -> void:
+	if instance == self:
+		instance = null
 
 func _on_client_connection_failed() -> void:
 	stop()
