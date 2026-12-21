@@ -1,0 +1,109 @@
+[gd_scene format=3 uid="uid://mvt6othrgm30"]
+
+[ext_resource type="Script" uid="uid://bjvm32y3yu4ek" path="res://demos/connection/connection_demo.gd" id="1_66ru5"]
+[ext_resource type="Script" uid="uid://cdgm0rg3dqrny" path="res://addons/gms/connection/gms_connection.gd" id="1_cg5yd"]
+[ext_resource type="Script" uid="uid://cmwdypkvb3t1y" path="res://addons/gms/connection/transports/enet_transport.gd" id="2_hlrqg"]
+
+[sub_resource type="Resource" id="Resource_hlrqg"]
+script = ExtResource("2_hlrqg")
+port = 65534
+metadata/_custom_type_script = "uid://cmwdypkvb3t1y"
+
+[sub_resource type="LabelSettings" id="LabelSettings_66ru5"]
+font_size = 64
+
+[sub_resource type="LabelSettings" id="LabelSettings_y8dss"]
+font_size = 24
+
+[sub_resource type="LabelSettings" id="LabelSettings_1gmb5"]
+font_size = 32
+
+[node name="ConnectionDemo" type="Control" unique_id=153231901]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_66ru5")
+
+[node name="GMSConnection" type="Node" parent="." unique_id=1400795519]
+unique_name_in_owner = true
+script = ExtResource("1_cg5yd")
+transport = SubResource("Resource_hlrqg")
+metadata/_custom_type_script = "uid://cdgm0rg3dqrny"
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1917724711]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ConnectionLabel" type="Label" parent="VBoxContainer" unique_id=241882275]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Inactive"
+label_settings = SubResource("LabelSettings_66ru5")
+horizontal_alignment = 1
+
+[node name="Content" type="VBoxContainer" parent="VBoxContainer" unique_id=1204321345]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="StartButtons" type="HBoxContainer" parent="VBoxContainer/Content" unique_id=1816608987]
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Server" type="Button" parent="VBoxContainer/Content/StartButtons" unique_id=2105185724]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start Server"
+
+[node name="Host" type="Button" parent="VBoxContainer/Content/StartButtons" unique_id=643618990]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start Host"
+
+[node name="Client" type="Button" parent="VBoxContainer/Content/StartButtons" unique_id=1313219774]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start Client"
+
+[node name="Stop" type="Button" parent="VBoxContainer/Content" unique_id=1471132997]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Stop"
+
+[node name="Label" type="Label" parent="VBoxContainer/Content" unique_id=383194884]
+layout_mode = 2
+text = "Other Peers"
+label_settings = SubResource("LabelSettings_y8dss")
+horizontal_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="VBoxContainer/Content" unique_id=1739278174]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 2
+
+[node name="Peers" type="VBoxContainer" parent="VBoxContainer/Content/ScrollContainer" unique_id=1199140655]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 6
+
+[node name="PeerTemplate" type="Label" parent="VBoxContainer/Content/ScrollContainer/Peers" unique_id=838787136]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+text = "1"
+label_settings = SubResource("LabelSettings_1gmb5")
+horizontal_alignment = 1
