@@ -5,6 +5,8 @@ class_name GMSConnection
 
 ## This signal is emitted when the connection is stopped, whether on purpose or network error.
 signal stopped
+## This signal is emitted when a server is created. This is to supplement [class MultiplayerAPI]'s lack of signal for this. For clients, see [class MultiplayerAPI]'s signals.
+signal server_created
 
 @export var transport: GMSTransport
 
@@ -41,6 +43,7 @@ func start_server() -> void:
 		return
 
 	multiplayer.multiplayer_peer = peer
+	server_created.emit()
 
 ## Note: Use the [class MultiplayerAPI]'s signals (server_disconnected, connection_failed) to get notified when the client's connection fails.
 func start_client() -> void:
