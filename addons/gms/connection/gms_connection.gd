@@ -3,6 +3,7 @@ class_name GMSConnection
 
 ## A Node to handle [class SceneMultiplayer]'s connecting to reduce boilerplate.
 
+## This signal is emitted when the connection is stopped, whether on purpose or network error.
 signal stopped
 
 @export var transport: GMSTransport

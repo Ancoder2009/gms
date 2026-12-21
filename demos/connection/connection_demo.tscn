@@ -4,9 +4,8 @@
 [ext_resource type="Script" uid="uid://cdgm0rg3dqrny" path="res://addons/gms/connection/gms_connection.gd" id="1_cg5yd"]
 [ext_resource type="Script" uid="uid://cmwdypkvb3t1y" path="res://addons/gms/connection/transports/enet_transport.gd" id="2_hlrqg"]
 
-[sub_resource type="Resource" id="Resource_hlrqg"]
+[sub_resource type="Resource" id="Resource_1gmb5"]
 script = ExtResource("2_hlrqg")
-port = 65534
 metadata/_custom_type_script = "uid://cmwdypkvb3t1y"
 
 [sub_resource type="LabelSettings" id="LabelSettings_66ru5"]
@@ -30,7 +29,7 @@ script = ExtResource("1_66ru5")
 [node name="GMSConnection" type="Node" parent="." unique_id=1400795519]
 unique_name_in_owner = true
 script = ExtResource("1_cg5yd")
-transport = SubResource("Resource_hlrqg")
+transport = SubResource("Resource_1gmb5")
 metadata/_custom_type_script = "uid://cdgm0rg3dqrny"
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1917724711]
