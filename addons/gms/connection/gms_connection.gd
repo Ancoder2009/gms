@@ -92,10 +92,6 @@ func _push_debug_warning() -> void:
 	if OS.is_debug_build() and _show_state_with_warning:
 		push_warning("This session is a [%s]" % ("SERVER" if server_active else "CLIENT"))
 
-func _ready() -> void:
-	multiplayer.connection_failed.connect(_on_client_connection_failed)
-	multiplayer.server_disconnected.connect(_on_client_disconnected_from_server)
-
 func _enter_tree() -> void:
 	if instance != null:
 		push_warning("Only one instance of GMSConnection is allowed in the scene tree at a time!")
@@ -103,6 +99,10 @@ func _enter_tree() -> void:
 		return
 
 	instance = self
+
+func _ready() -> void:
+	multiplayer.connection_failed.connect(_on_client_connection_failed)
+	multiplayer.server_disconnected.connect(_on_client_disconnected_from_server)
 
 func _exit_tree() -> void:
 	if instance == self:
