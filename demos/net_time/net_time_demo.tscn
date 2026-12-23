@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://pr3utt5clsrv"]
+
+[ext_resource type="PackedScene" uid="uid://mvt6othrgm30" path="res://demos/connection/connection_demo.tscn" id="1_3tex2"]
+[ext_resource type="Script" uid="uid://b8jgygpduxkib" path="res://demos/net_time/net_time_demo.gd" id="1_lw1a0"]
+[ext_resource type="Script" uid="uid://brrl0be34gnmy" path="res://addons/gms/multiplayer/gms_net_time.gd" id="2_4swas"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_lw1a0"]
+font_size = 13
+
+[node name="NetTimeDemo" type="Control" unique_id=1809516711]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lw1a0")
+
+[node name="GMSNetTime" type="Node" parent="." unique_id=2029128331]
+unique_name_in_owner = true
+script = ExtResource("2_4swas")
+metadata/_custom_type_script = "uid://brrl0be34gnmy"
+
+[node name="ConnectionDemo" parent="." unique_id=153231901 instance=ExtResource("1_3tex2")]
+layout_mode = 1
+
+[node name="TimeInfo" type="Label" parent="ConnectionDemo/VBoxContainer/Content" parent_id_path=PackedInt32Array(153231901, 1204321345) index="4" unique_id=434726381]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Ping: 0ms | Avg. Ping: 0ms | Tick: 0"
+label_settings = SubResource("LabelSettings_lw1a0")
+horizontal_alignment = 1
+
+[editable path="ConnectionDemo"]
