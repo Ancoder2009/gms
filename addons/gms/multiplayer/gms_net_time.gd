@@ -13,7 +13,9 @@ const AVG_RTT_SAMPLE: int = 15
 ## Rate in which client requests network tick sync (in seconds).
 @export var sync_rate: float = 0.5
 ## When the difference in the server and client's tick is larger than this value, the client will immediately snap to the server's tick.
-@export var tick_derivation_tolerance: int = 10
+@export var max_tick_derivation_tolerance: int = 10
+## When the difference in the server and client's tick is smaller than this value, the client will ignore the sync.
+@export var min_tick_derivation_tolerance: int = 2
 
 ## Represents current tick on the server, which is the source of truth
 var server_tick: int = 0
@@ -108,15 +110,13 @@ func _sync_tick(tick: int, latency: float) -> void:
 	if not _initial_sync_done:
 		_initial_sync_done = true
 		network_tick = est_server_tick
-	elif latency > average_latency * MAX_SYNC_LIFE:
-		return
-	else:
+	elif not latency > average_latency * MAX_SYNC_LIFE:
 		var clock_error: float = est_server_tick - network_tick
-		if absf(clock_error) >= tick_derivation_tolerance:
+		if absf(clock_error) >= max_tick_derivation_tolerance:
 			network_tick = est_server_tick
 			_tick_rate_clock_speed = 1.0
 			_correction_timer = 0.0
-		else:
+		elif not absf(clock_error) <= min_tick_derivation_tolerance:
 			_sync_clock(clock_error)
 
 func _sync_clock(clock_error: float) -> void:
