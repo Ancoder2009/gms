@@ -77,14 +77,15 @@ func _exit_tree() -> void:
 	if instance == self:
 		instance = null
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		server_tick += 1 # Tick rate is synced to physics process
 		network_tick = server_tick
+	else:
+		network_tick += delta * tick_rate * _tick_rate_clock_speed
 	
 func _process(delta: float) -> void:
 	if not multiplayer.is_server():
-		network_tick += delta * tick_rate * _tick_rate_clock_speed
 		_increment_sync(delta)
 		_adjust_clock_rate(delta)
 
