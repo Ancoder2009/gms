@@ -19,7 +19,8 @@ const AVG_RTT_SAMPLE: int = 15
 
 ## Represents current tick on the server, which is the source of truth
 var server_tick: int = 0
-## Represents the client's estimated tick on the client
+## Represents the client's estimated tick on the client [br]
+## This is a float so that interpolating can happen in between ticks (because the interpolation tick is just network_tick - delay)
 var network_tick: float = 0
 ## Represents the raw Round Trip Time from the client to the server and back to the client (in seconds)
 var raw_rtt: float = 0.0
