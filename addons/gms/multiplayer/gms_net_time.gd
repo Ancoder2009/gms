@@ -26,6 +26,9 @@ var network_tick: float = 0
 var raw_rtt: float = 0.0
 ## Represents the average RTT (secs) with a EMA
 var average_rtt: float = -1.0
+## Whether the clock has synchronized with the server at least once
+var clock_synchronized: bool:
+	get(): return true if multiplayer.is_server() else _clock_synchronized
 
 var tick_rate: int:
 	get(): return Engine.physics_ticks_per_second
@@ -33,7 +36,7 @@ var tick_rate: int:
 var _sync_timer: float = 0.0
 var _correction_timer: float = 0.0
 var _tick_rate_clock_speed: float = 1.0
-var _initial_sync_done: bool = false
+var _clock_synchronized: bool = false
 
 func _start() -> void:
 	set_physics_process(true)
@@ -46,7 +49,7 @@ func _stop() -> void:
 	_sync_timer = 0.0
 	_correction_timer = 0.0
 	_tick_rate_clock_speed = 1.0
-	_initial_sync_done = false
+	_clock_synchronized = false
 	
 	server_tick = 0
 	network_tick = 0
@@ -109,8 +112,8 @@ func _sync_tick(tick: int, latency: float) -> void:
 	var est_server_tick: float = tick + (latency * tick_rate)
 	# print("Current: ", network_tick, " Server Sent: ", tick, " Server Est: ", est_server_tick)
 		
-	if not _initial_sync_done:
-		_initial_sync_done = true
+	if not _clock_synchronized:
+		_clock_synchronized = true
 		network_tick = est_server_tick
 	elif not latency > average_latency * MAX_SYNC_LIFE:
 		var clock_error: float = est_server_tick - network_tick
