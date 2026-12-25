@@ -10,6 +10,11 @@ const MAX_CLOCK_SPEED: float = 1.05
 const MAX_SYNC_LIFE: float = 2.0
 const AVG_RTT_SAMPLE: int = 15
 
+## Emitted when the timer is stopped
+signal stopped
+## Emitted when the timer is started
+signal started
+
 ## Rate in which client requests network tick sync (in seconds).
 @export var sync_rate: float = 0.5
 ## When the difference in the server and client's tick is larger than this value, the client will immediately snap to the server's tick.
@@ -42,6 +47,8 @@ func _start() -> void:
 	set_physics_process(true)
 	set_process(true)
 
+	started.emit()
+
 func _stop() -> void:
 	set_physics_process(false)
 	set_process(false)
@@ -55,6 +62,8 @@ func _stop() -> void:
 	network_tick = 0
 	raw_rtt = 0.0
 	average_rtt = -1.0
+
+	stopped.emit()
 
 func _enter_tree() -> void:
 	if instance != null:
