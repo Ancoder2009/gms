@@ -113,8 +113,16 @@ class Snapshot extends RefCounted:
 
 var _snapshot_buffer: Array[Snapshot] = []
 var _sync_timer: float = 0.0
+var _sync_delay: float:
+    get():
+        if multiplayer.is_server():
+            return sync_rate * 3.0 # TODO: Do this better. maybe store the rtt of the client instead of just hardcoding a sync rate multiplier
+        else:
+            return sync_rate + (GMSNetTime.instance.average_rtt * GMSNetTime.instance.tick_rate) # Add a delay of the average round trip time but limit it at 200ms
+
 var _interpolation_tick: float:
-    get(): return GMSNetTime.instance.network_tick - (sync_rate * 4) # TODO: This is bad fix it sometime
+    get():
+        return GMSNetTime.instance.network_tick - _sync_delay
 
 func _ready() -> void:
     process_physics_priority = 100 # Run after all nodes have finished processing movement/physics
