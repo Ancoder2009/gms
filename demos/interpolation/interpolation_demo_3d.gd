@@ -32,5 +32,5 @@ func _process(_delta: float) -> void:
 	authority_display.text = "%s authority!" % ("YOU have" if cube.is_multiplayer_authority() else ("%d has" % cube.get_multiplayer_authority()))
 
 @rpc("any_peer", "reliable", "call_remote")
-func _steal_authority_remote() -> void:
+func _steal_authority_remote() -> void: # TODO: fix bug where new peers aren't synced to this
 	cube.set_multiplayer_authority(multiplayer.get_remote_sender_id())
