@@ -111,7 +111,7 @@ class Snapshot extends RefCounted:
 ## Must be indepedently synchronized on each client. It is not synced.
 @export_flags("Position", "Rotation", "Scale") var sync_settings: int = SyncSettings.POSITION | SyncSettings.ROTATION | SyncSettings.SCALE
 ## Ticks per sync
-@export_custom(PROPERTY_HINT_NONE, "suffix:ticks") var sync_rate: float = 5
+@export_custom(PROPERTY_HINT_NONE, "suffix:ticks") var sync_rate: float = 3
 
 var _snapshot_buffer: Array[Snapshot] = []
 var _first_snapshot_recieved: bool = false
