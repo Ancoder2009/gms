@@ -199,7 +199,9 @@ func _sync_remote(data: PackedByteArray) -> void:
     if not enabled: return
 
     var snapshot: Snapshot = Snapshot.new()
-    if not snapshot.unpack(sync_settings, data): return
+    if not snapshot.unpack(sync_settings, data):
+        push_warning("Snapshot unpack failed! Sync Settings mismatch.") # Hopefully this never happens.
+        return
     
     var index: int = _snapshot_buffer.bsearch_custom(snapshot, func(a: Snapshot, b: Snapshot) -> bool: return a.tick < b.tick)
     
