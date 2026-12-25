@@ -11,6 +11,8 @@ enum SyncSettings {
 }
 
 class Snapshot extends RefCounted:
+    var first: bool = false
+
     var tick: int
 
     var position: Vector3
@@ -112,6 +114,7 @@ class Snapshot extends RefCounted:
 @export_custom(PROPERTY_HINT_NONE, "suffix:ticks") var sync_rate: float = 5
 
 var _snapshot_buffer: Array[Snapshot] = []
+var _first_snapshot_recieved: bool = false
 var _sync_timer: float = 0.0
 var _sync_delay: float:
     get():
@@ -131,6 +134,7 @@ func _ready() -> void:
 func _enable_changed() -> void:
     _snapshot_buffer.clear()
     _sync_timer = 0.0
+    _first_snapshot_recieved = false
 
     set_physics_process(enabled)
     if enabled:
@@ -159,6 +163,12 @@ func _physics_process(delta: float) -> void:
         _interpolate()
 
 func _interpolate() -> void:
+    if not _snapshot_buffer.is_empty(): # First snapshot handling
+        if _snapshot_buffer[0].first:
+            _snapshot_buffer[0].first = false
+            _snapshot_buffer[0].apply(sync_settings, target)
+            target.reset_physics_interpolation()
+
     _clean_buffer()
 
     if _snapshot_buffer.size() == 1:
@@ -192,3 +202,7 @@ func _sync_remote(data: PackedByteArray) -> void:
         return
 
     _snapshot_buffer.insert(index, snapshot)
+
+    if not _first_snapshot_recieved:
+        _first_snapshot_recieved = true
+        snapshot.first = true
