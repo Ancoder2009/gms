@@ -129,12 +129,17 @@ var _interpolation_tick: float:
 
 func _ready() -> void:
     process_physics_priority = 100 # Run after all nodes have finished processing movement/physics
+    
+    GMSNetTime.instance.stopped.connect(_reset)
     _enable_changed()
 
-func _enable_changed() -> void:
+func _reset() -> void:
     _snapshot_buffer.clear()
     _sync_timer = 0.0
     _first_snapshot_recieved = false
+
+func _enable_changed() -> void:
+    _reset()
 
     set_physics_process(enabled)
     if enabled:
