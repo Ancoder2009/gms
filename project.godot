@@ -30,3 +30,7 @@ gdscript/warnings/unsafe_call_argument=1
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gms/plugin.cfg")
+
+[physics]
+
+common/physics_interpolation=true

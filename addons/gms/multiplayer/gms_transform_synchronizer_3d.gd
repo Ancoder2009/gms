@@ -1,0 +1,186 @@
+extends Node
+class_name GMSTransformSynchronizer3D
+
+## Synchronizes and interpolates the local transform of a 3D Node.
+## Synchronizes [member target] if set or it's parent
+
+enum SyncSettings {
+	POSITION = 1 << 0,
+	ROTATION = 1 << 1,
+	SCALE = 1 << 2
+}
+
+class Snapshot extends RefCounted:
+    var tick: int
+
+    var position: Vector3
+    var rotation: Quaternion
+    var scale: Vector3
+
+    func _init(_tick: int = 0, _position: Vector3 = Vector3.ZERO, _rotation: Quaternion = Quaternion.IDENTITY, _scale: Vector3 = Vector3.ONE) -> void:
+        tick = _tick
+        
+        position = _position
+        rotation = _rotation
+        scale = _scale
+
+    func lerp(to: Snapshot, weight: float) -> Snapshot:
+        var snapshot: Snapshot = Snapshot.new()
+        
+        snapshot.position = position.lerp(to.position, weight)
+        snapshot.rotation = rotation.slerp(to.rotation, weight)
+        snapshot.scale = scale.lerp(to.scale, weight)
+        
+        return snapshot
+
+    func apply(sync_settings: int, target: Node3D) -> void:
+        if sync_settings & SyncSettings.POSITION:
+            target.position = position
+        if sync_settings & SyncSettings.ROTATION:
+            target.quaternion = rotation
+        if sync_settings & SyncSettings.SCALE:
+            target.scale = scale
+
+    func pack(sync_settings: int) -> PackedByteArray:
+        var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
+        
+        buffer.put_u64(tick)
+
+        if sync_settings & SyncSettings.POSITION:
+            buffer.put_float(position.x)
+            buffer.put_float(position.y)
+            buffer.put_float(position.z)
+        if sync_settings & SyncSettings.ROTATION:
+            buffer.put_float(rotation.x)
+            buffer.put_float(rotation.y)
+            buffer.put_float(rotation.z)
+            buffer.put_float(rotation.w)
+        if sync_settings & SyncSettings.SCALE:
+            buffer.put_float(scale.x)
+            buffer.put_float(scale.y)
+            buffer.put_float(scale.z)
+
+        return buffer.data_array
+
+    ## Unpacks data into the Snapshot and returns ok
+    func unpack(sync_settings: int, data: PackedByteArray) -> bool:
+        var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
+        buffer.data_array = data
+
+        var required_size: int = 8 # sizeof(uint64) == 8
+
+        if buffer.get_size() < required_size:
+            push_warning("Buffer too short!")
+            return false
+
+        tick = buffer.get_u64()
+
+        if sync_settings & SyncSettings.POSITION:
+            required_size += 12 # sizeof(Vector3) == (sizeof(float) == 4) * 3
+            if buffer.get_size() < required_size:
+                return false
+            
+            position = Vector3(buffer.get_float(), buffer.get_float(), buffer.get_float())
+
+        if sync_settings & SyncSettings.ROTATION:
+            required_size += 16 # sizeof(Quaternion) == (sizeof(float) == 4) * 4
+            if buffer.get_size() < required_size:
+                return false
+            
+            rotation = Quaternion(buffer.get_float(), buffer.get_float(), buffer.get_float(), buffer.get_float())
+
+        if sync_settings & SyncSettings.SCALE:
+            required_size += 12 # sizeof(Vector3) == (sizeof(float) == 4) * 3
+            if buffer.get_size() < required_size:
+                return false
+
+            scale = Vector3(buffer.get_float(), buffer.get_float(), buffer.get_float())
+
+        return true
+
+@export var enabled: bool = true:
+    set(value):
+        if value == enabled: return
+        enabled = value
+        if is_node_ready(): _enable_changed()
+
+@export var target: Node3D
+@export_group("Sync Settings")
+## Must be indepedently synchronized on each client. It is not synced.
+@export_flags("Position", "Rotation", "Scale") var sync_settings: int = SyncSettings.POSITION | SyncSettings.ROTATION | SyncSettings.SCALE
+## Ticks per sync
+@export_custom(PROPERTY_HINT_NONE, "suffix:ticks") var sync_rate: float = 5
+
+var _snapshot_buffer: Array[Snapshot] = []
+var _sync_timer: float = 0.0
+var _interpolation_tick: float:
+    get(): return GMSNetTime.instance.network_tick - (sync_rate * 4) # TODO: This is bad fix it sometime
+
+func _ready() -> void:
+    process_physics_priority = 100 # Run after all nodes have finished processing movement/physics
+    _enable_changed()
+
+func _enable_changed() -> void:
+    _snapshot_buffer.clear()
+    _sync_timer = 0.0
+
+    set_physics_process(enabled)
+    if enabled:
+        if target == null:
+            if get_parent() is Node3D:
+                target = get_parent()
+            else:
+                push_warning("No valid target! Disabling.")
+                enabled = false
+        
+        if sync_settings == 0:
+            push_warning("Sync Settings is set to sync nothing. Disabling!")
+            enabled = false
+
+func _physics_process(delta: float) -> void:
+    if multiplayer.multiplayer_peer == null or not GMSNetTime.instance.clock_synchronized: return
+
+    if is_multiplayer_authority():
+        var sync_time: float = sync_rate / GMSNetTime.instance.tick_rate
+        
+        _sync_timer += delta
+        if _sync_timer >= sync_time:
+            _sync_timer -= sync_time
+            _sync()
+    else:
+        _interpolate()
+
+func _interpolate() -> void:
+    _clean_buffer()
+
+    if _snapshot_buffer.size() == 1:
+        _snapshot_buffer[0].apply(sync_settings, target)
+    elif _snapshot_buffer.size() > 1 and _snapshot_buffer[0].tick <= _interpolation_tick:
+        var a: Snapshot = _snapshot_buffer[0]
+        var b: Snapshot = _snapshot_buffer[1]
+        var weight: float = (_interpolation_tick - a.tick) / (b.tick - a.tick)
+
+        a.lerp(b, weight).apply(sync_settings, target)
+
+func _clean_buffer() -> void:
+    while _snapshot_buffer.size() > 1 and _snapshot_buffer[1].tick < _interpolation_tick:
+        _snapshot_buffer.pop_front()
+
+func _sync() -> void:
+     # floor because network_time is a float and we can discard the decimal since the sync happens at the end of a tick, we would be sending a snapshot of that tick
+    var snapshot: Snapshot = Snapshot.new(floori(GMSNetTime.instance.network_tick), target.position, target.quaternion, target.scale)
+    _sync_remote.rpc(snapshot.pack(sync_settings))
+
+@rpc("authority", "call_remote", "unreliable")
+func _sync_remote(data: PackedByteArray) -> void:
+    if not enabled: return
+
+    var snapshot: Snapshot = Snapshot.new()
+    if not snapshot.unpack(sync_settings, data): return
+    
+    var index: int = _snapshot_buffer.bsearch_custom(snapshot, func(a: Snapshot, b: Snapshot) -> bool: return a.tick < b.tick)
+    
+    if index < _snapshot_buffer.size() and _snapshot_buffer[index].tick == snapshot.tick: # there is already a snapshot with this exact tick so we discard this snapshot
+        return
+
+    _snapshot_buffer.insert(index, snapshot)

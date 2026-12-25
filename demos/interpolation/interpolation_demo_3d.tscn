@@ -1,3 +1,82 @@
 [gd_scene format=3 uid="uid://davnxtxkj7wgu"]
 
-[node name="Interpolation" type="Node3D" unique_id=1306967780]
+[ext_resource type="Script" uid="uid://dxslm6h8j40wl" path="res://addons/gms/multiplayer/gms_transform_synchronizer_3d.gd" id="1_6kpid"]
+[ext_resource type="Script" uid="uid://wmbip1aicwe3" path="res://demos/interpolation/interpolation_demo_3d.gd" id="1_uv4m1"]
+[ext_resource type="PackedScene" uid="uid://pr3utt5clsrv" path="res://demos/net_time/net_time_demo.tscn" id="2_r4rnm"]
+[ext_resource type="Script" uid="uid://dlqklm6j6djcu" path="res://addons/gms/connection/transports/websocket_transport.gd" id="4_h5ut5"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_uv4m1"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_h5ut5"]
+sky_material = SubResource("ProceduralSkyMaterial_uv4m1")
+
+[sub_resource type="Environment" id="Environment_nn81c"]
+background_mode = 2
+sky = SubResource("Sky_h5ut5")
+glow_enabled = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_r4rnm"]
+
+[sub_resource type="Resource" id="Resource_8pk4s"]
+script = ExtResource("4_h5ut5")
+metadata/_custom_type_script = "uid://dlqklm6j6djcu"
+
+[sub_resource type="LabelSettings" id="LabelSettings_h5ut5"]
+font_size = 12
+
+[node name="InterpolationDemo3D" type="Node3D" unique_id=1306967780]
+script = ExtResource("1_uv4m1")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1405270445]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1905677115]
+environment = SubResource("Environment_nn81c")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=405218851]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+projection = 1
+size = 10.0
+
+[node name="Cube" type="MeshInstance3D" parent="." unique_id=929525111]
+unique_name_in_owner = true
+mesh = SubResource("BoxMesh_r4rnm")
+
+[node name="GMSTransformSynchronizer3D" type="Node" parent="Cube" unique_id=1560847203]
+script = ExtResource("1_6kpid")
+metadata/_custom_type_script = "uid://dxslm6h8j40wl"
+
+[node name="NetTimeDemo" parent="." unique_id=1809516711 instance=ExtResource("2_r4rnm")]
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_right = 472.0
+offset_bottom = 531.0
+grow_horizontal = 1
+grow_vertical = 1
+
+[node name="GMSConnection" parent="NetTimeDemo/ConnectionDemo" parent_id_path=PackedInt32Array(1809516711, 153231901) index="0" unique_id=1400795519]
+transport = SubResource("Resource_8pk4s")
+
+[node name="AuthorityDisplay" type="Label" parent="NetTimeDemo/ConnectionDemo/VBoxContainer/Content" parent_id_path=PackedInt32Array(1809516711, 153231901, 1204321345) index="5" unique_id=1005783841]
+unique_name_in_owner = true
+layout_mode = 2
+text = "YOU have authority!"
+horizontal_alignment = 1
+
+[node name="Instructions" type="Label" parent="NetTimeDemo/ConnectionDemo/VBoxContainer/Content" parent_id_path=PackedInt32Array(1809516711, 153231901, 1204321345) index="6" unique_id=210324231]
+layout_mode = 2
+text = "✥: Arrow Keys ⎢ ⤢: Page ⇅ ⎢ ⟳: End"
+label_settings = SubResource("LabelSettings_h5ut5")
+horizontal_alignment = 1
+
+[node name="StealAuthority" type="Button" parent="NetTimeDemo/ConnectionDemo/VBoxContainer/Content" parent_id_path=PackedInt32Array(1809516711, 153231901, 1204321345) index="7" unique_id=81927976]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Steal Authority"
+
+[editable path="NetTimeDemo"]
+[editable path="NetTimeDemo/ConnectionDemo"]
