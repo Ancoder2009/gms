@@ -5,9 +5,9 @@ class_name GMSTransformSynchronizer3D
 ## Synchronizes [member target] if set or it's parent
 
 enum SyncSettings {
-	POSITION = 1 << 0,
-	ROTATION = 1 << 1,
-	SCALE = 1 << 2
+    POSITION = 1 << 0,
+    ROTATION = 1 << 1,
+    SCALE = 1 << 2
 }
 
 class Snapshot extends RefCounted:
@@ -107,6 +107,9 @@ class Snapshot extends RefCounted:
 
         return true
 
+const AVG_SNAPSHOT_AGE_SAMPLES: int = 15
+const MAX_DELAY_CORRECTION_TICKS: int = 3 # amount of delay ticks that can be corrected per second
+
 @export var enabled: bool = true:
     set(value):
         if value == enabled: return
@@ -123,12 +126,11 @@ class Snapshot extends RefCounted:
 var _snapshot_buffer: Array[Snapshot] = []
 var _first_snapshot_recieved: bool = false
 var _sync_timer: float = 0.0
-var _sync_delay: float:
+var _snapshot_age_average: float = -1.0
+var _target_sync_delay: float:
     get():
-        if multiplayer.is_server():
-            return sync_rate * 3.0 # TODO: Do this better. maybe store the rtt of the client instead of just hardcoding a sync rate multiplier
-        else:
-            return sync_rate + (GMSNetTime.instance.average_rtt * GMSNetTime.instance.tick_rate) # Add a delay of the average round trip time but limit it at 200ms
+        return sync_rate + (_snapshot_age_average * 2.0) # Multiplier to prevent running out of snapshots
+var _sync_delay: float = _target_sync_delay
 
 var _interpolation_tick: float:
     get():
@@ -153,6 +155,7 @@ func _reset() -> void:
     _sync_timer = 0.0
     _first_snapshot_recieved = false
     _teleport = false
+    _snapshot_age_average = -1.0
 
 func _enable_changed() -> void:
     _reset()
@@ -181,6 +184,7 @@ func _physics_process(delta: float) -> void:
             _sync_timer -= sync_time
             _sync()
     else:
+        _sync_delay = move_toward(_sync_delay, _target_sync_delay, delta * MAX_DELAY_CORRECTION_TICKS)
         _interpolate()
 
 func _interpolate() -> void:
@@ -219,9 +223,17 @@ func _sync() -> void:
     var snapshot: Snapshot = Snapshot.new(floori(GMSNetTime.instance.network_tick), target.position, target.quaternion, target.scale, _teleport)
     if _teleport:
         _teleport = false
-        _sync_remote_reliable.rpc(snapshot.pack(sync_settings)) # Send reliable because we want all clients to get the teleport
+        _sync_remote_reliable.rpc(snapshot.pack(sync_settings))
     else:
         _sync_remote.rpc(snapshot.pack(sync_settings))
+
+func _update_snapshot_age_average(snapshot: Snapshot) -> void:
+    var snapshot_age: float = maxf(0.0, GMSNetTime.instance.network_tick - snapshot.tick)
+    if _snapshot_age_average == -1.0:
+        _snapshot_age_average = snapshot_age
+    else:
+        const ALPHA: float = 2.0 / (AVG_SNAPSHOT_AGE_SAMPLES + 1)
+        _snapshot_age_average = (ALPHA * snapshot_age) + ((1.0 - ALPHA) * snapshot_age)
 
 func _process_snapshot_data(data: PackedByteArray) -> void:
     var snapshot: Snapshot = Snapshot.new()
@@ -235,6 +247,9 @@ func _process_snapshot_data(data: PackedByteArray) -> void:
         return
 
     _snapshot_buffer.insert(index, snapshot)
+
+    if index == _snapshot_buffer.size() - 1: # If this is the newest snapshot
+        _update_snapshot_age_average(snapshot)
 
     if not _first_snapshot_recieved:
         _first_snapshot_recieved = true
