@@ -3,7 +3,6 @@
 [ext_resource type="Script" uid="uid://dxslm6h8j40wl" path="res://addons/gms/multiplayer/gms_transform_synchronizer_3d.gd" id="1_6kpid"]
 [ext_resource type="Script" uid="uid://wmbip1aicwe3" path="res://demos/interpolation/interpolation_demo_3d.gd" id="1_uv4m1"]
 [ext_resource type="PackedScene" uid="uid://pr3utt5clsrv" path="res://demos/net_time/net_time_demo.tscn" id="2_r4rnm"]
-[ext_resource type="Script" uid="uid://dlqklm6j6djcu" path="res://addons/gms/connection/transports/websocket_transport.gd" id="4_h5ut5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_uv4m1"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -18,10 +17,6 @@ sky = SubResource("Sky_h5ut5")
 glow_enabled = true
 
 [sub_resource type="BoxMesh" id="BoxMesh_r4rnm"]
-
-[sub_resource type="Resource" id="Resource_8pk4s"]
-script = ExtResource("4_h5ut5")
-metadata/_custom_type_script = "uid://dlqklm6j6djcu"
 
 [sub_resource type="LabelSettings" id="LabelSettings_h5ut5"]
 font_size = 12
@@ -58,9 +53,6 @@ offset_right = 472.0
 offset_bottom = 531.0
 grow_horizontal = 1
 grow_vertical = 1
-
-[node name="GMSConnection" parent="NetTimeDemo/ConnectionDemo" parent_id_path=PackedInt32Array(1809516711, 153231901) index="0" unique_id=1400795519]
-transport = SubResource("Resource_8pk4s")
 
 [node name="AuthorityDisplay" type="Label" parent="NetTimeDemo/ConnectionDemo/VBoxContainer/Content" parent_id_path=PackedInt32Array(1809516711, 153231901, 1204321345) index="5" unique_id=1005783841]
 unique_name_in_owner = true

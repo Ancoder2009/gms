@@ -10,7 +10,9 @@ enum SyncSettings {
     SCALE = 1 << 2
 }
 
-class Snapshot extends RefCounted:
+class Snapshot extends GMSNetSerializable:
+    var sync_settings: int
+
     var first: bool = false
     var teleport: bool = false
 
@@ -20,7 +22,8 @@ class Snapshot extends RefCounted:
     var rotation: Quaternion
     var scale: Vector3
 
-    func _init(_tick: int = 0, _position: Vector3 = Vector3.ZERO, _rotation: Quaternion = Quaternion.IDENTITY, _scale: Vector3 = Vector3.ONE, _teleport: bool = false) -> void:
+    func _init(_sync_settings: int, _tick: int = 0, _position: Vector3 = Vector3.ZERO, _rotation: Quaternion = Quaternion.IDENTITY, _scale: Vector3 = Vector3.ONE, _teleport: bool = false) -> void:
+        sync_settings = _sync_settings
         teleport = _teleport
 
         tick = _tick
@@ -30,7 +33,7 @@ class Snapshot extends RefCounted:
         scale = _scale
 
     func lerp(to: Snapshot, weight: float) -> Snapshot:
-        var snapshot: Snapshot = Snapshot.new()
+        var snapshot: Snapshot = Snapshot.new(sync_settings)
         
         snapshot.position = position.lerp(to.position, weight)
         snapshot.rotation = rotation.slerp(to.rotation, weight)
@@ -38,7 +41,7 @@ class Snapshot extends RefCounted:
         
         return snapshot
 
-    func apply(sync_settings: int, target: Node3D) -> void:
+    func apply(target: Node3D) -> void:
         if sync_settings & SyncSettings.POSITION:
             target.position = position
         if sync_settings & SyncSettings.ROTATION:
@@ -46,7 +49,7 @@ class Snapshot extends RefCounted:
         if sync_settings & SyncSettings.SCALE:
             target.scale = scale
 
-    func pack(sync_settings: int) -> PackedByteArray:
+    func pack() -> PackedByteArray:
         var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
         
         buffer.put_u64(tick)
@@ -69,8 +72,7 @@ class Snapshot extends RefCounted:
 
         return buffer.data_array
 
-    ## Unpacks data into the Snapshot and returns true if the operation was succesful
-    func unpack(sync_settings: int, data: PackedByteArray) -> bool:
+    func unpack(data: PackedByteArray) -> bool:
         var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
         buffer.data_array = data
 
@@ -128,7 +130,7 @@ var _first_snapshot_recieved: bool = false
 var _sync_timer: float = 0.0
 var _snapshot_age_average: float = -1.0
 var _target_sync_delay: float:
-    get():
+    get(): # TODO: add a sensible maximum delay limit
         return sync_rate + (_snapshot_age_average * 2.0) # Multiplier to prevent running out of snapshots
 var _sync_delay: float = _target_sync_delay
 
@@ -191,26 +193,26 @@ func _interpolate() -> void:
     if not _snapshot_buffer.is_empty(): # First snapshot handling, before clean buffer so even if it is outdated, we are still updated to the position
         if _snapshot_buffer[0].first:
             _snapshot_buffer[0].first = false
-            _snapshot_buffer[0].apply(sync_settings, target)
+            _snapshot_buffer[0].apply(target)
             target.reset_physics_interpolation()
 
     _clean_buffer()
 
     if _snapshot_buffer.size() == 1:
-        _snapshot_buffer[0].apply(sync_settings, target)
+        _snapshot_buffer[0].apply(target)
     elif _snapshot_buffer.size() > 1 and _snapshot_buffer[0].tick <= _interpolation_tick:
         var a: Snapshot = _snapshot_buffer[0]
         var b: Snapshot = _snapshot_buffer[1]
         var weight: float = (_interpolation_tick - a.tick) / (b.tick - a.tick)
 
         if a.teleport: # current snapshot is a teleport, teleport to it and mark it as a normal snapshot
-            a.apply(sync_settings, target)
+            a.apply(target)
             target.reset_physics_interpolation()
             a.teleport = false
         elif b.teleport: # if the next snapshot is a teleport, we stay at the current snapshot
-            a.apply(sync_settings, target)
+            a.apply(target)
         else: # if none are teleports, we interpolate as normal
-            a.lerp(b, weight).apply(sync_settings, target)
+            a.lerp(b, weight).apply(target)
 
 func _clean_buffer() -> void:
     while _snapshot_buffer.size() > 1 and _snapshot_buffer[1].tick <= _interpolation_tick:
@@ -220,12 +222,12 @@ func _clean_buffer() -> void:
 
 func _sync() -> void:
      # floor because network_time is a float and we can discard the decimal since the sync happens at the end of a tick, we would be sending a snapshot of that tick
-    var snapshot: Snapshot = Snapshot.new(floori(GMSNetTime.instance.network_tick), target.position, target.quaternion, target.scale, _teleport)
+    var snapshot: Snapshot = Snapshot.new(sync_settings, floori(GMSNetTime.instance.network_tick), target.position, target.quaternion, target.scale, _teleport)
     if _teleport:
         _teleport = false
-        _sync_remote_reliable.rpc(snapshot.pack(sync_settings))
+        _sync_remote_reliable.rpc(snapshot.pack())
     else:
-        _sync_remote.rpc(snapshot.pack(sync_settings))
+        _sync_remote.rpc(snapshot.pack())
 
 func _update_snapshot_age_average(snapshot: Snapshot) -> void:
     var snapshot_age: float = maxf(0.0, GMSNetTime.instance.network_tick - snapshot.tick)
@@ -236,8 +238,8 @@ func _update_snapshot_age_average(snapshot: Snapshot) -> void:
         _snapshot_age_average = (ALPHA * snapshot_age) + ((1.0 - ALPHA) * snapshot_age)
 
 func _process_snapshot_data(data: PackedByteArray) -> void:
-    var snapshot: Snapshot = Snapshot.new()
-    if not snapshot.unpack(sync_settings, data):
+    var snapshot: Snapshot = Snapshot.new(sync_settings)
+    if not snapshot.unpack(data):
         push_warning("Snapshot unpack failed! Sync Settings mismatch.") # Hopefully this never happens.
         return
     
