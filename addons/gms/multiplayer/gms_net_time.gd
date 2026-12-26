@@ -8,7 +8,7 @@ const MIN_CLOCK_SPEED: float = 0.95
 const MAX_CLOCK_SPEED: float = 1.05
 ## The max amount of times the actual latency can be of avg latency before sync packet is dropped.
 const MAX_SYNC_LIFE: float = 2.0
-const AVG_RTT_SAMPLE: int = 15
+const AVG_RTT_SAMPLES: int = 15
 
 ## Emitted when the timer is stopped
 signal stopped
@@ -144,7 +144,7 @@ func _update_rtt_average() -> void:
 	if average_rtt == -1.0:
 		average_rtt = raw_rtt
 	else:
-		const ALPHA: float = 2.0 / (AVG_RTT_SAMPLE + 1)
+		const ALPHA: float = 2.0 / (AVG_RTT_SAMPLES + 1)
 		average_rtt = (ALPHA * raw_rtt) + ((1.0 - ALPHA) * average_rtt)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
