@@ -45,7 +45,8 @@ size = 10.0
 unique_name_in_owner = true
 mesh = SubResource("BoxMesh_r4rnm")
 
-[node name="GMSTransformSynchronizer3D" type="Node" parent="Cube" unique_id=1560847203]
+[node name="CubeSync" type="Node" parent="Cube" unique_id=1560847203]
+unique_name_in_owner = true
 script = ExtResource("1_6kpid")
 metadata/_custom_type_script = "uid://dxslm6h8j40wl"
 

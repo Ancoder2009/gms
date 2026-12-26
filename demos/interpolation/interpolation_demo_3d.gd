@@ -1,6 +1,7 @@
 extends Node3D
 
 @onready var cube: MeshInstance3D = %Cube
+@onready var cube_sync: GMSTransformSynchronizer3D = %CubeSync
 @onready var authority_display: Label = %AuthorityDisplay
 @onready var steal_authority_button: Button = %StealAuthority
 
@@ -25,6 +26,10 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_pressed("ui_end"):
 		cube.rotation_degrees.z += 180 * delta
+
+	if Input.is_action_just_pressed("ui_text_backspace"):
+		cube.position.x += 5
+		cube_sync.teleport()
 
 func _process(_delta: float) -> void:
 	if multiplayer.multiplayer_peer == null: return

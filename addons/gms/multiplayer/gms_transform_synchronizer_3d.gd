@@ -12,6 +12,7 @@ enum SyncSettings {
 
 class Snapshot extends RefCounted:
     var first: bool = false
+    var teleport: bool = false
 
     var tick: int
 
@@ -19,7 +20,9 @@ class Snapshot extends RefCounted:
     var rotation: Quaternion
     var scale: Vector3
 
-    func _init(_tick: int = 0, _position: Vector3 = Vector3.ZERO, _rotation: Quaternion = Quaternion.IDENTITY, _scale: Vector3 = Vector3.ONE) -> void:
+    func _init(_tick: int = 0, _position: Vector3 = Vector3.ZERO, _rotation: Quaternion = Quaternion.IDENTITY, _scale: Vector3 = Vector3.ONE, _teleport: bool = false) -> void:
+        teleport = _teleport
+
         tick = _tick
         
         position = _position
@@ -62,9 +65,11 @@ class Snapshot extends RefCounted:
             buffer.put_float(scale.y)
             buffer.put_float(scale.z)
 
+        buffer.put_u8(teleport)
+
         return buffer.data_array
 
-    ## Unpacks data into the Snapshot and returns ok
+    ## Unpacks data into the Snapshot and returns true if the operation was succesful
     func unpack(sync_settings: int, data: PackedByteArray) -> bool:
         var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
         buffer.data_array = data
@@ -79,24 +84,26 @@ class Snapshot extends RefCounted:
 
         if sync_settings & SyncSettings.POSITION:
             required_size += 12 # sizeof(Vector3) == (sizeof(float) == 4) * 3
-            if buffer.get_size() < required_size:
-                return false
+            if buffer.get_size() < required_size: return false
             
             position = Vector3(buffer.get_float(), buffer.get_float(), buffer.get_float())
 
         if sync_settings & SyncSettings.ROTATION:
             required_size += 16 # sizeof(Quaternion) == (sizeof(float) == 4) * 4
-            if buffer.get_size() < required_size:
-                return false
+            if buffer.get_size() < required_size: return false
             
             rotation = Quaternion(buffer.get_float(), buffer.get_float(), buffer.get_float(), buffer.get_float())
 
         if sync_settings & SyncSettings.SCALE:
             required_size += 12 # sizeof(Vector3) == (sizeof(float) == 4) * 3
-            if buffer.get_size() < required_size:
-                return false
-
+            if buffer.get_size() < required_size: return false
+            
             scale = Vector3(buffer.get_float(), buffer.get_float(), buffer.get_float())
+
+        required_size += 1 # bool represented as u8
+        if buffer.get_size() < required_size: return false
+
+        teleport = bool(buffer.get_u8())
 
         return true
 
@@ -126,6 +133,14 @@ var _sync_delay: float:
 var _interpolation_tick: float:
     get():
         return GMSNetTime.instance.network_tick - _sync_delay
+var _teleport: bool = false
+
+# Mark the next sync snapshot as a teleport causing all clients to immediately snap the object to that snapshot upon processing it
+# Automatically resets the target's physics interpolation
+func teleport() -> void:
+    if multiplayer.multiplayer_peer != null and enabled:
+        _teleport = true
+        target.reset_physics_interpolation()
 
 func _ready() -> void:
     process_physics_priority = 100 # Run after all nodes have finished processing movement/physics
@@ -137,6 +152,7 @@ func _reset() -> void:
     _snapshot_buffer.clear()
     _sync_timer = 0.0
     _first_snapshot_recieved = false
+    _teleport = false
 
 func _enable_changed() -> void:
     _reset()
@@ -168,7 +184,7 @@ func _physics_process(delta: float) -> void:
         _interpolate()
 
 func _interpolate() -> void:
-    if not _snapshot_buffer.is_empty(): # First snapshot handling
+    if not _snapshot_buffer.is_empty(): # First snapshot handling, before clean buffer so even if it is outdated, we are still updated to the position
         if _snapshot_buffer[0].first:
             _snapshot_buffer[0].first = false
             _snapshot_buffer[0].apply(sync_settings, target)
@@ -183,21 +199,31 @@ func _interpolate() -> void:
         var b: Snapshot = _snapshot_buffer[1]
         var weight: float = (_interpolation_tick - a.tick) / (b.tick - a.tick)
 
-        a.lerp(b, weight).apply(sync_settings, target)
+        if a.teleport: # current snapshot is a teleport, teleport to it and mark it as a normal snapshot
+            a.apply(sync_settings, target)
+            target.reset_physics_interpolation()
+            a.teleport = false
+        elif b.teleport: # if the next snapshot is a teleport, we stay at the current snapshot
+            a.apply(sync_settings, target)
+        else: # if none are teleports, we interpolate as normal
+            a.lerp(b, weight).apply(sync_settings, target)
 
 func _clean_buffer() -> void:
-    while _snapshot_buffer.size() > 1 and _snapshot_buffer[1].tick < _interpolation_tick:
+    while _snapshot_buffer.size() > 1 and _snapshot_buffer[1].tick <= _interpolation_tick:
+        if _snapshot_buffer[0].teleport: # If it's a teleport, we skip and wait for _interpolate() to perform the teleport and mark it as not a teleport
+            break
         _snapshot_buffer.pop_front()
 
 func _sync() -> void:
      # floor because network_time is a float and we can discard the decimal since the sync happens at the end of a tick, we would be sending a snapshot of that tick
-    var snapshot: Snapshot = Snapshot.new(floori(GMSNetTime.instance.network_tick), target.position, target.quaternion, target.scale)
-    _sync_remote.rpc(snapshot.pack(sync_settings))
+    var snapshot: Snapshot = Snapshot.new(floori(GMSNetTime.instance.network_tick), target.position, target.quaternion, target.scale, _teleport)
+    if _teleport:
+        _teleport = false
+        _sync_remote_reliable.rpc(snapshot.pack(sync_settings)) # Send reliable because we want all clients to get the teleport
+    else:
+        _sync_remote.rpc(snapshot.pack(sync_settings))
 
-@rpc("authority", "call_remote", "unreliable")
-func _sync_remote(data: PackedByteArray) -> void:
-    if not enabled: return
-
+func _process_snapshot_data(data: PackedByteArray) -> void:
     var snapshot: Snapshot = Snapshot.new()
     if not snapshot.unpack(sync_settings, data):
         push_warning("Snapshot unpack failed! Sync Settings mismatch.") # Hopefully this never happens.
@@ -213,3 +239,14 @@ func _sync_remote(data: PackedByteArray) -> void:
     if not _first_snapshot_recieved:
         _first_snapshot_recieved = true
         snapshot.first = true
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _sync_remote(data: PackedByteArray) -> void:
+    if not enabled: return
+    _process_snapshot_data(data)
+
+@rpc("authority", "call_remote", "reliable")
+func _sync_remote_reliable(data: PackedByteArray) -> void: # used for important snapshots like teleports
+    if not enabled: return
+    _process_snapshot_data(data)
