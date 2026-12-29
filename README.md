@@ -7,7 +7,7 @@ It doesn't aim to replace Godot's high level MultiplayerAPI but insteads aims to
 to be swapped out seamlessly as resources. Custom "transports" can be written to wrap other Godot MultiplayerPeers like Steam.
 
 ## Features
-- A node to get rid of default connection establishing boilerplate
+- A node to replace the boilerplate of establishing multiplayer connections
 - A node that automatically holds a synchronized network clock
 - A node that is used for automatic snapshot interpolation
 - A node that handles the implementation of client prediction and server reconcilliation
