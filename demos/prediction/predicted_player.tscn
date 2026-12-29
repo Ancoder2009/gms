@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://d3xuhnh0dr0it"]
+
+[ext_resource type="Script" uid="uid://dxslm6h8j40wl" path="res://addons/gms/multiplayer/gms_transform_synchronizer_3d.gd" id="1_71bir"]
+[ext_resource type="Script" uid="uid://boak3bpt33a0e" path="res://demos/prediction/predicted_player.gd" id="1_xucw3"]
+[ext_resource type="Script" uid="uid://chr5ihiv5dxht" path="res://demos/prediction/player_prediction.gd" id="3_hlqmm"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_f1yk7"]
+
+[node name="PredictedPlayer" type="Node3D" unique_id=2061021957]
+script = ExtResource("1_xucw3")
+
+[node name="GMSTransformSynchronizer3D" type="Node" parent="." unique_id=1036861720]
+unique_name_in_owner = true
+script = ExtResource("1_71bir")
+metadata/_custom_type_script = "uid://dxslm6h8j40wl"
+
+[node name="PlayerPrediction" type="Node" parent="." unique_id=1961201288 node_paths=PackedStringArray("transform_synchronizer")]
+unique_name_in_owner = true
+script = ExtResource("3_hlqmm")
+transform_synchronizer = NodePath("../GMSTransformSynchronizer3D")
+metadata/_custom_type_script = "uid://chr5ihiv5dxht"
+
+[node name="Cube" type="MeshInstance3D" parent="." unique_id=936236707]
+unique_name_in_owner = true
+mesh = SubResource("BoxMesh_f1yk7")

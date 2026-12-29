@@ -81,12 +81,12 @@ func start_host() -> void:
 	multiplayer.peer_connected.emit(MultiplayerPeer.TARGET_PEER_SERVER) # Tells the server to add itself as a player
 
 func stop() -> void:
+	if host_active:
+		multiplayer.peer_disconnected.emit(1) # since we manually called peer_connected earlier when hosting we have to call this to clean up
+		
 	transport.stop()
 	multiplayer.multiplayer_peer = null
 	if active: # Make sure this only gets called once even if this function is called multiple times
-		if host_active:
-			multiplayer.peer_disconnected.emit(1) # since we manually called peer_connected earlier when hosting we have to call this to clean up
-			
 		stopped.emit()
 	server_active = false
 	client_active = false
