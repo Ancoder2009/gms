@@ -1,4 +1,7 @@
-![Logo](gms_icon.png)
+<p align="center">
+  <img src="gms_icon.png" alt="Logo" width="400">
+</p>
+
 # GMS
 A multiplayer utility for Godot which stands for "Godot Multiplayer Something". I haven't figured out what the last part means yet.
 
