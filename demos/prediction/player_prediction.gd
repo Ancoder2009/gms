@@ -40,6 +40,7 @@ class PlayerState extends GMSState:
         var buffer: StreamPeerBuffer = StreamPeerBuffer.new()
         buffer.put_float(position.x)
         buffer.put_float(position.y)
+        buffer.put_float(position.z)
         return buffer.data_array
 
     func unpack(data: PackedByteArray) -> bool:

@@ -12,6 +12,7 @@ script = ExtResource("1_xucw3")
 [node name="GMSTransformSynchronizer3D" type="Node" parent="." unique_id=1036861720]
 unique_name_in_owner = true
 script = ExtResource("1_71bir")
+sync_settings = 1
 metadata/_custom_type_script = "uid://dxslm6h8j40wl"
 
 [node name="PlayerPrediction" type="Node" parent="." unique_id=1961201288 node_paths=PackedStringArray("transform_synchronizer")]
