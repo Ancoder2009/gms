@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="gms_icon.png" alt="Logo" width="400">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="gms_icon_white.png">
+    <source media="(prefers-color-scheme: light)" srcset="gms_icon.png">
+    <img alt="Fallback description of the image" src="light-mode-image.png">
+  </picture>
 </p>
 
 # GMS
