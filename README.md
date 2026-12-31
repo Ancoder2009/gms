@@ -19,12 +19,10 @@ to be swapped out seamlessly as resources. Custom "transports" can be written to
 - A node that is used for automatic snapshot interpolation
 - A node that handles the implementation of client prediction and server reconcilliation
 - Prediction requires you to handle serialization to bytes so you can make it as bandwith optimized as you want.
-&emsp;&emsp;![Custom Nodes](docs/custom_nodes.png)
+&emsp;![Custom Nodes](docs/custom_nodes.png)
 
 ## Usage
 See [demos](./demos/)
-
-![Custom Nodes](docs/custom_nodes.png)
 
 ## Usage
 See [demos](./demos/)
