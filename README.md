@@ -20,5 +20,12 @@ to be swapped out seamlessly as resources. Custom "transports" can be written to
 - A node that handles the implementation of client prediction and server reconcilliation
 - Prediction requires you to handle serialization to bytes so you can make it as bandwith optimized as you want.
 
+![Custom Nodes](docs/custom_nodes.png)
+
+## Usage
+See [demos](./demos/)
+
 ## Notes
 Using interpolation requires Godot's physics interpolation to be enabled to avoid choppy interpolation (physics runs and syncs at 60hz while rendering is 100hz).
+
+Thanks to [@icons](https://github.com/Voxybuns/at-icons) (MIT License) for the custom node icons!

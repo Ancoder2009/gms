@@ -1,3 +1,4 @@
+@icon("res://addons/gms/icons/arrow_cross.svg")
 extends Node
 class_name GMSTransformSynchronizer3D
 

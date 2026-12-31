@@ -1,3 +1,4 @@
+@icon("res://addons/gms/icons/clock.svg")
 extends Node
 class_name GMSNetTime
 
