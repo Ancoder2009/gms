@@ -18,7 +18,7 @@ to be swapped out seamlessly as resources. Custom "transports" can be written to
 - A node that automatically holds a synchronized network clock
 - A node that is used for automatic snapshot interpolation
 - A node that handles the implementation of client prediction and server reconcilliation
-- Prediction requires you to handle serialization to bytes so you can make it as bandwith optimized as you want.[br]
+- Prediction requires you to handle serialization to bytes so you can make it as bandwith optimized as you want. [br]
 &emsp;![Custom Nodes](docs/custom_nodes.png)
 
 ## Usage
