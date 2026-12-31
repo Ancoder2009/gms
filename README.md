@@ -24,6 +24,11 @@ to be swapped out seamlessly as resources. Custom "transports" can be written to
 ## Usage
 See [demos](./demos/)
 
+![Custom Nodes](docs/custom_nodes.png)
+
+## Usage
+See [demos](./demos/)
+
 ## Notes
 Using interpolation requires Godot's physics interpolation to be enabled to avoid choppy interpolation (physics runs and syncs at 60hz while rendering is 100hz).
 
