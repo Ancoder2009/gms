@@ -1,3 +1,4 @@
+@icon("res://addons/gms/icons/server.svg")
 extends Node
 class_name GMSConnection
 

@@ -1,3 +1,4 @@
+@icon("res://addons/gms/icons/archive.svg")
 @abstract
 extends Node
 class_name GMSPredictor
